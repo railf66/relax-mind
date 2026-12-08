@@ -107,6 +107,9 @@ button.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;f
 .it .st{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:rgba(243,236,220,.12);margin:4px 0}
 .it .st.r{background:rgba(224,72,95,.25)}
 .it p{margin:4px 0 6px}
+.meta{color:var(--gold);font-size:14px;line-height:1.45;margin:4px 0 6px}.meta b{color:var(--mut);font-weight:400}
+.cur{font-size:16.5px}.adv{border-left:3px solid var(--acc);padding-left:10px}.wt{color:var(--mut);font-size:14px}
+.dtx{text-align:left}.dtx p{margin:8px 0}
 .it button{font:700 14px "PT Sans";min-height:38px;padding:0 14px;border-radius:19px;border:1.5px solid var(--mut);background:none;color:var(--ink);cursor:pointer}
 .empty{color:var(--mut)}
 .src{color:var(--mut);font-size:13px;margin-top:26px}
@@ -221,13 +224,15 @@ button.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;f
 <div class="big" id="dimg"></div>
 <h3 id="dt"></h3>
 <span class="st" id="dst"></span>
-<p id="dtx"></p>
+<div id="dtx" class="dtx"></div>
 <div class="row"><button class="b" id="dflip">Повернуть карту</button><button class="b ghost" id="dclose">Закрыть</button></div>
 </div>
 </div>
 
 <script src="cards.js"></script>
 <script src="spreads.js"></script>
+<script src="astro.js"></script>
+<script src="detail.js"></script>
 <script src="iching.js"></script>
 <script src="lines.js"></script>
 <script>
@@ -289,6 +294,16 @@ try{const s=JSON.parse(localStorage.getItem('taroSig')||'null');if(s){sig.value=
 ['sig','sex','age','by','zod','look','sig2','sex2','age2','zod2'].forEach(id=>{$(id).addEventListener('change',showSig);$(id).addEventListener('input',showSig)});
 
 const cardHTML=(k,rev)=>`<div class="c${rev?' rev':''}"><img src="img/${k}.jpg" alt="${esc(BY[k][1])}${rev?' (перевёрнутая)':''}"></div>`;
+function detailHTML(k,rev){
+ const c=BY[k],d=DETAIL[k],a=ASTRO(k);
+ const meta=[esc(a.astro)+(a.title?' · «'+esc(a.title)+'»':''),'<b>Ключевое слово:</b> '+esc(a.key)].concat(a.time?['<b>Время действия:</b> '+esc(a.time)]:[]);
+ return `<div class="meta">${meta.join('<br>')}</div>
+ <p class="cur"><b>${rev?'В перевёрнутом положении':'В прямом положении'}:</b> ${esc(rev?d[2]:d[1])}</p>
+ <p><b>Общее значение:</b> ${esc(d[0])}</p>
+ <p><b>В окружении негативных карт:</b> ${esc(d[3])}</p>
+ <p class="adv"><b>Совет:</b> ${esc(d[4])}</p>
+ <p class="wt"><b>По Уэйту (1910):</b> ${esc(rev?c[3]:c[2])}</p>`;
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -336,7 +351,7 @@ function render(){
  <div class="th" data-p="${p}">${cardHTML(o.k,o.rev)}</div>
  <div><div class="pos">${p} · ${esc(SP.pos[p])}</div><h3>${esc(c[1])}</h3>
  <span class="st${o.rev?' r':''}">${o.rev?'Перевёрнутая':'Прямая'}</span>
- <p>${esc(o.rev?c[3]:c[2])}</p>
+ ${detailHTML(o.k,o.rev)}
  <button data-flip="${p}">Повернуть</button></div></div>`}).join('');
 }
 function flip(p){const o=spread[p];if(!o)return;o.rev=!o.rev;place(p);render();if(cur===String(p))openD(p)}
@@ -346,7 +361,7 @@ function openD(p){
  document.getElementById('dimg').innerHTML=cardHTML(o.k,o.rev);
  document.getElementById('dt').textContent=c[1];
  const st=document.getElementById('dst');st.textContent=o.rev?'Перевёрнутая':'Прямая';st.className='st'+(o.rev?' r':'');
- document.getElementById('dtx').textContent=o.rev?c[3]:c[2];
+ document.getElementById('dtx').innerHTML=detailHTML(o.k,o.rev);
  dlg.classList.add('open');document.getElementById('dflip').focus();
 }
 function closeD(){dlg.classList.remove('open');cur=null}
