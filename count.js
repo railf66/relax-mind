@@ -31,10 +31,26 @@
     try{if(navigator.sendBeacon&&navigator.sendBeacon(u))return}catch(e){}
     try{fetch(u,{mode:'no-cors',keepalive:true})}catch(e){}
   }
-  var d=today(), path=location.pathname.replace(/index\.html$/,'')||'/', extra='';
-  if(get('sc_day')!==d){set('sc_day',d);extra+='&d=1&s='+src()}
-  if(!get('sc_first')){set('sc_first',d);extra+='&n=1'}
-  hit('&e=open&p='+encodeURIComponent(path)+extra);
+  var path=location.pathname.replace(/index\.html$/,'')||'/', P='&p='+encodeURIComponent(path);
+  // роботы открывают страницу и уходят, поэтому человек считается после первого касания, движения мыши,
+  // колёсика или клавиши. load = «страницу открыли», open = «открыл человек»: разница видна в сводке как отсеянное
+  var sent=false, wait=false, EV=['pointerdown','pointermove','touchstart','wheel','keydown','click'];
+  function seen(){try{return sessionStorage.getItem('sc_hum')==='1'}catch(e){return false}}
+  function human(ev){if(!ev.isTrusted)return;try{sessionStorage.setItem('sc_hum','1')}catch(e){}open()}
+  function start(){
+    if(me||(seen()&&!navigator.webdriver)){open();return}
+    wait=true; hit('&e=load'+P);
+    if(!navigator.webdriver)EV.forEach(function(k){addEventListener(k,human,{capture:true,passive:true})});
+  }
+  function open(){
+    if(sent)return; sent=true;
+    EV.forEach(function(k){removeEventListener(k,human,true)});
+    var d=today(), extra=wait?'&c=1':'';
+    if(get('sc_day')!==d){set('sc_day',d);extra+='&d=1&s='+src()}
+    if(!get('sc_first')){set('sc_first',d);extra+='&n=1'}
+    hit('&e=open'+P+extra);
+  }
+  start();
   // нажатие на бота/контакт: ссылки Telegram, WhatsApp, Instagram, телефон (не чаще раза в 3 секунды)
   var last=0;
   document.addEventListener('click',function(ev){
